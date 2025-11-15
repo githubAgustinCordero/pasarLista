@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Asistencia por Voz</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .teacher-select {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .teacher-select select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            background: white;
+        }
+
+        .voice-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #45a049;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #da190b;
+        }
+
+        .btn-secondary {
+            background: #2196F3;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #0b7dda;
+        }
+
+        .btn-warning {
+            background: #ff9800;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #e68900;
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .status {
+            text-align: center;
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .status.listening {
+            background: #e8f5e8;
+            color: #2e7d32;
+            border: 2px solid #4caf50;
+        }
+
+        .status.stopped {
+            background: #fff3e0;
+            color: #f57c00;
+            border: 2px solid #ff9800;
+        }
+
+        .attendance-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .student-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .student-card.present {
+            border-color: #4caf50;
+            background: #f8fff8;
+            transform: scale(1.02);
+        }
+
+        .student-card.absent {
+            border-color: #f44336;
+            background: #fff8f8;
+        }
+
+        .student-card.recovered {
+            border-color: #ff9800;
+            background: #fffbe6;
+            transform: scale(1.02);
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ccc;
+        }
+
+        .status-indicator.present {
+            background: #4caf50;
+        }
+
+        .status-indicator.absent {
+            background: #f44336;
+        }
+
+        .status-indicator.recovered {
+            background: #ff9800;
+        }
+        .status-indicator.neutral {
+            background: #bdbdbd;
+        }
+
+        .student-name {
+            font-size: 1.1em;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .student-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .summary {
+            background: #f5f5f5;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 30px 0;
+            text-align: center;
+        }
+
+        .summary h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .summary-stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .export-btn {
+            background: #9c27b0;
+            color: white;
+            margin-top: 20px;
+        }
+
+        .export-btn:hover {
+            background: #7b1fa2;
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+            }
+
+            .teacher-select {
+                width: 100%;
+            }
+
+            .voice-controls {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .current-student-buttons {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .current-student-buttons .btn {
+                width: 100%;
+                font-size: 14px;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📋 Sistema de Asistencia por Voz</h1>
+            <p>Diga los nombres de los estudiantes presentes y el sistema los marcará automáticamente</p>
+        </div>
+
+        <div class="controls">
+            <div class="teacher-select">
+                <select id="teacherSelect">
+                    <option value="">Seleccionar Profesora</option>
+                    <option value="Profesora García">Profesora García</option>
+                    <option value="Profesora López">Profesora López</option>
+                    <option value="Profesora Martín">Profesora Martín</option>
+                    <option value="Profesora Rodríguez">Profesora Rodríguez</option>
+                </select>
+            </div>
+
+            <div class="voice-controls">
+                <button id="startBtn" class="btn btn-primary">🎤 Iniciar Lista</button>
+                <button id="stopBtn" class="btn btn-danger" disabled>⏹️ Parar</button>
+                <button id="resetBtn" class="btn btn-secondary">🔄 Reiniciar</button>
+            </div>
+
+            <button id="loadFileBtn" class="btn btn-secondary">📂 Cargar Archivo</button>
+            <input type="file" id="fileInput" accept=".xlsx" style="display: none;">
+        </div>
+
+        <div class="mode-selector" style="text-align: center; margin: 20px 0;">
+            <label style="font-weight: 600; margin-right: 15px;">Modo de Lista:</label>
+            <input type="radio" id="sequentialMode" name="listMode" value="sequential" checked>
+            <label for="sequentialMode" style="margin-right: 20px;">📋 Secuencial (orden alfabético)</label>
+            <input type="radio" id="freeMode" name="listMode" value="free">
+            <label for="freeMode">🎯 Libre (cualquier orden)</label>
+        </div>
+
+        <div id="status" class="status stopped">
+            Seleccione una profesora, modo de lista y presione "Iniciar Lista" para comenzar
+        </div>
+
+        <div id="currentStudent" style="display: none; text-align: center; margin: 20px 0; padding: 20px; background: #e3f2fd; border-radius: 10px; border: 2px solid #2196f3;">
+            <h3 style="margin: 0 0 10px 0; color: #1565c0;">Llamando a:</h3>
+            <div id="currentStudentName" style="font-size: 1.5em; font-weight: bold; color: #0d47a1;"></div>
+            <div style="margin: 15px 0; color: #666;">
+                Diga: <strong>"Presente"</strong> si responde o <strong>"Ausente"</strong> si no responde
+            </div>
+            <div class="current-student-buttons" style="display: flex; gap: 10px; justify-content: center; margin-top: 15px;">
+                <button id="manualPresentBtn" class="btn btn-primary">✅ Presente</button>
+                <button id="manualAbsentBtn" class="btn btn-danger">❌ Ausente</button>
+                <button id="manualRecoveredBtn" class="btn btn-warning">🔄 Recuperado</button>
+                <button id="skipStudentBtn" class="btn btn-secondary">⏭️ Saltar</button>
+            </div>
+        </div>
+
+        <div class="summary">
+            <h3>Resumen del Día</h3>
+            <div class="summary-stats">
+                <div class="stat">
+                    <div class="stat-number" id="presentCount">0</div>
+                    <div class="stat-label">Presentes</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-number" id="absentCount">180</div>
+                    <div class="stat-label">Ausentes</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-number" id="attendanceRate">0%</div>
+                    <div class="stat-label">Asistencia</div>
+                </div>
+            </div>
+            <button id="exportBtn" class="btn export-btn">📊 Exportar Asistencia</button>
+        </div>
+
+        <div class="attendance-grid" id="attendanceGrid">
+            <!-- Los estudiantes se generarán aquí dinámicamente -->
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
+    <script>
+        class AttendanceSystem {
+            constructor() {
+                // Detectar navegador
+                const isEdge = navigator.userAgent.includes('Edg');
+                const isChrome = navigator.userAgent.includes('Chrome') && !navigator.userAgent.includes('Edg');
+
+                if (!isEdge && !isChrome) {
+                    alert('Este programa solo funciona en navegadores Edge o Chrome. Por favor, cambie de navegador.');
+                    return;
+                }
+
+                this.students = [
+                    // { id: 1, name: 'Alejandro García', present: null, timestamp: null, checked: false },
+                    // { id: 2, name: 'Beatriz López', present: null, timestamp: null, checked: false },
+                    // { id: 3, name: 'Carlos Martín', present: null, timestamp: null, checked: false },
+                    // { id: 4, name: 'Diana González', present: null, timestamp: null, checked: false },
+                    // { id: 5, name: 'Eduardo Rodríguez', present: null, timestamp: null, checked: false },
+                    // { id: 6, name: 'Francisca Hernández', present: null, timestamp: null, checked: false },
+                    // { id: 7, name: 'Gabriel Pérez', present: null, timestamp: null, checked: false },
+                    // { id: 8, name: 'Helena Sánchez', present: null, timestamp: null, checked: false },
+                    // { id: 9, name: 'Ignacio Ramírez', present: null, timestamp: null, checked: false },
+                    // { id: 10, name: 'Julia Cruz', present: null, timestamp: null, checked: false }
+                ];
+                this.recognition = null;
+                this.isListening = false;
+                this.currentTeacher = null;
+                this.currentStudentIndex = 0;
+                this.currentStudent = null;
+                this.listMode = 'sequential'; // 'sequential' or 'free'
+                this.waitingForResponse = false;
+                this.initializeElements();
+                this.initializeSpeechRecognition();
+                this.renderStudents();
+                this.updateSummary();
+            }
+
+            initializeElements() {
+                this.startBtn = document.getElementById('startBtn');
+                this.stopBtn = document.getElementById('stopBtn');
+                this.resetBtn = document.getElementById('resetBtn');
+                this.teacherSelect = document.getElementById('teacherSelect');
+                this.status = document.getElementById('status');
+                this.attendanceGrid = document.getElementById('attendanceGrid');
+                this.presentCount = document.getElementById('presentCount');
+                this.absentCount = document.getElementById('absentCount');
+                this.attendanceRate = document.getElementById('attendanceRate');
+                this.exportBtn = document.getElementById('exportBtn');
+                this.currentStudentDiv = document.getElementById('currentStudent');
+                this.currentStudentName = document.getElementById('currentStudentName');
+                this.manualPresentBtn = document.getElementById('manualPresentBtn');
+                this.manualAbsentBtn = document.getElementById('manualAbsentBtn');
+                this.manualRecoveredBtn = document.getElementById('manualRecoveredBtn');
+                this.skipStudentBtn = document.getElementById('skipStudentBtn');
+                this.sequentialMode = document.getElementById('sequentialMode');
+                this.freeMode = document.getElementById('freeMode');
+                this.fileInput = document.getElementById('fileInput');
+                this.loadFileBtn = document.getElementById('loadFileBtn');
+                this.summary = document.querySelector('.summary');
+
+                this.startBtn.addEventListener('click', () => this.startListening());
+                this.stopBtn.addEventListener('click', () => this.stopListening());
+                this.resetBtn.addEventListener('click', () => this.resetAttendance());
+                this.exportBtn.addEventListener('click', () => this.exportAttendance());
+                this.manualPresentBtn.addEventListener('click', () => this.markCurrentStudent('present'));
+                this.manualAbsentBtn.addEventListener('click', () => this.markCurrentStudent('absent'));
+                this.manualRecoveredBtn.addEventListener('click', () => this.markCurrentStudent('recovered'));
+                this.skipStudentBtn.addEventListener('click', () => this.skipCurrentStudent());
+                this.loadFileBtn.addEventListener('click', () => this.fileInput.click());
+                this.fileInput.addEventListener('change', (event) => this.loadStudentsFromFile(event.target.files[0]));
+                
+                // Listeners para modo de lista
+                this.sequentialMode.addEventListener('change', () => {
+                    this.listMode = 'sequential';
+                });
+                this.freeMode.addEventListener('change', () => {
+                    this.listMode = 'free';
+                });
+            }
+
+            initializeManualMode() {
+                const searchInput = document.getElementById('manualSearch');
+                const markBtn = document.getElementById('manualMarkBtn');
+                const toggleAllBtn = document.getElementById('toggleAllBtn');
+                const suggestions = document.getElementById('searchSuggestions');
+
+                searchInput.addEventListener('input', (e) => {
+                    const query = e.target.value.toLowerCase().trim();
+                    this.showSearchSuggestions(query, suggestions);
+                });
+
+                searchInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.markBySearch(searchInput.value);
+                        searchInput.value = '';
+                        suggestions.innerHTML = '';
+                    }
+                });
+
+                markBtn.addEventListener('click', () => {
+                    this.markBySearch(searchInput.value);
+                    searchInput.value = '';
+                    suggestions.innerHTML = '';
+                });
+
+                toggleAllBtn.addEventListener('click', () => {
+                    const allPresent = this.students.every(s => s.present);
+                    this.students.forEach(student => {
+                        if (!allPresent && !student.present) {
+                            this.markStudentPresent(student);
+                        } else if (allPresent) {
+                            student.present = false;
+                            student.timestamp = null;
+                            this.updateStudentDisplay(student);
+                        }
+                    });
+                    this.updateSummary();
+                    toggleAllBtn.textContent = allPresent ? '👥 Marcar Todos' : '❌ Desmarcar Todos';
+                });
+            }
+
+            showSearchSuggestions(query, container) {
+                container.innerHTML = '';
+                if (query.length < 2) return;
+
+                const matches = this.students
+                    .filter(student => 
+                        student.name.toLowerCase().includes(query) && !student.present
+                    )
+                    .slice(0, 5);
+
+                if (matches.length > 0) {
+                    const suggestionsDiv = document.createElement('div');
+                    suggestionsDiv.style.cssText = 'display: flex; flex-wrap: wrap; gap: 5px;';
+                    
+                    matches.forEach(student => {
+                        const suggestion = document.createElement('button');
+                        suggestion.textContent = student.name;
+                        suggestion.style.cssText = `
+                            padding: 5px 10px; 
+                            background: #e3f2fd; 
+                            border: 1px solid #2196f3; 
+                            border-radius: 15px; 
+                            cursor: pointer; 
+                            font-size: 12px;
+                            transition: background 0.2s;
+                        `;
+                        
+                        suggestion.addEventListener('click', () => {
+                            this.markStudentPresent(student);
+                            container.innerHTML = '';
+                            document.getElementById('manualSearch').value = '';
+                        });
+
+                        suggestion.addEventListener('mouseover', () => {
+                            suggestion.style.background = '#bbdefb';
+                        });
+
+                        suggestion.addEventListener('mouseout', () => {
+                            suggestion.style.background = '#e3f2fd';
+                        });
+
+                        suggestionsDiv.appendChild(suggestion);
+                    });
+                    
+                    container.appendChild(suggestionsDiv);
+                }
+            }
+
+            markBySearch(query) {
+                if (!query.trim()) return;
+                
+                const matches = this.students.filter(student => 
+                    student.name.toLowerCase().includes(query.toLowerCase().trim()) && 
+                    !student.present
+                );
+
+                if (matches.length === 1) {
+                    this.markStudentPresent(matches[0]);
+                } else if (matches.length > 1) {
+                    this.showNotification(`⚠️ ${matches.length} estudiantes encontrados. Sea más específico`);
+                } else {
+                    this.showNotification(`❌ No se encontró "${query}" o ya está presente`);
+                }
+            }
+
+            initializeSpeechRecognition() {
+                if ('webkitSpeechRecognition' in window) {
+                    this.recognition = new webkitSpeechRecognition();
+                } else if ('SpeechRecognition' in window) {
+                    this.recognition = new SpeechRecognition();
+                } else {
+                    this.showVoiceUnavailable();
+                    return;
+                }
+
+                this.recognition.continuous = true;
+                this.recognition.interimResults = false;
+                this.recognition.lang = 'es-ES';
+
+                this.recognition.onresult = (event) => {
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript.trim();
+        console.log(`Transcripción recibida: ${transcript}`);
+        this.processVoiceInput(transcript);
+    }
+};
+
+                this.recognition.onerror = (event) => {
+                    console.error('Error de reconocimiento:', event.error);
+                    this.handleVoiceError(event.error);
+                };
+
+                this.recognition.onend = () => {
+                    if (this.isListening) {
+                        // Intentar reiniciar después de un pequeño delay
+                        setTimeout(() => {
+                            try {
+                                this.recognition.start();
+                            } catch (error) {
+                                console.error('Error al reiniciar reconocimiento:', error);
+                                this.handleVoiceError('restart-failed');
+                            }
+                        }, 1000);
+                    }
+                };
+            }
+
+            handleVoiceError(error) {
+                let message = '';
+                let shouldStop = false;
+
+                switch(error) {
+                    case 'network':
+                        message = '❌ Error de red. Verificar conexión a internet o usar modo manual';
+                        shouldStop = true;
+                        break;
+                    case 'not-allowed':
+                        message = '❌ Permiso de micrófono denegado. Activar micrófono en configuración del navegador';
+                        shouldStop = true;
+                        break;
+                    case 'no-speech':
+                        message = '🎤 No se detectó voz. Continúe hablando...';
+                        break;
+                    case 'aborted':
+                        message = '⚠️ Reconocimiento interrumpido';
+                        shouldStop = true;
+                        break;
+                    case 'restart-failed':
+                        message = '❌ No se pudo reiniciar el reconocimiento. Usar modo manual';
+                        shouldStop = true;
+                        break;
+                    default:
+                        message = `❌ Error: ${error}. Cambiar a modo manual`;
+                        shouldStop = true;
+                }
+
+                this.updateStatus(message, shouldStop ? 'stopped' : 'listening');
+                
+                if (shouldStop) {
+                    this.stopListening();
+                    this.showManualMode();
+                }
+            }
+
+            showVoiceUnavailable() {
+                this.updateStatus('❌ Reconocimiento de voz no disponible. Usar modo manual', 'stopped');
+                this.startBtn.style.display = 'none';
+                this.showManualMode();
+            }
+
+            showManualMode() {
+                // Mostrar el campo de búsqueda manual si no existe
+                if (!document.getElementById('manualSearch')) {
+                    const manualDiv = document.createElement('div');
+                    manualDiv.innerHTML = `
+                        <div style="background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 8px; padding: 20px; margin: 20px 0;">
+                            <h4 style="margin: 0 0 15px 0; color: #856404;">🔍 Modo Manual</h4>
+                            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                                <input type="text" id="manualSearch" placeholder="Escribir nombre del estudiante..." 
+                                       style="flex: 1; min-width: 200px; padding: 10px; border: 2px solid #ddd; border-radius: 5px; font-size: 16px;">
+                                <button id="manualMarkBtn" class="btn btn-primary">✅ Marcar Presente</button>
+                                <button id="toggleAllBtn" class="btn btn-secondary">👥 Marcar Todos</button>
+                            </div>
+                            <div id="searchSuggestions" style="margin-top: 10px;"></div>
+                        </div>
+                    `;
+                    
+                    this.status.parentNode.insertBefore(manualDiv, this.summary);
+                    this.initializeManualMode();
+                }
+            }
+            
+            processVoiceInput(transcript) {
+                console.log('Voz detectada:', transcript); // Para depuración
+                const text = transcript.toLowerCase().trim();
+
+                if (this.listMode === 'sequential' && this.waitingForResponse && this.currentStudent) {
+                    // Modo secuencial: procesar respuestas "presente", "ausente", "recuperado" o "saltar"
+                    if (text.includes('presente') || text.includes('aquí') || text.includes('sí') || text.includes('está')) {
+                        console.log(`Marcando a ${this.currentStudent.name} como presente`);
+                        this.markCurrentStudent('present');
+                    } else if (text.includes('ausente') || text.includes('no') || text.includes('falta') || text.includes('no está')) {
+                        console.log(`Marcando a ${this.currentStudent.name} como ausente`);
+                        this.markCurrentStudent('absent');
+                    } else if (text.includes('recuperado') || text.includes('recuperar')) {
+                        console.log(`Marcando a ${this.currentStudent.name} como recuperado`);
+                        this.markCurrentStudent('recovered');
+                    } else if (text.includes('saltar') || text.includes('pasar') || text.includes('omitir')) {
+                        console.log(`Saltando a ${this.currentStudent.name}`);
+                        this.skipCurrentStudent();
+                    } else {
+                        console.log('Respuesta no reconocida');
+                        this.showNotification('⚠️ Respuesta no reconocida. Diga "presente", "ausente", "recuperado" o "saltar".');
+                    }
+                } else if (this.listMode === 'free') {
+                    // Modo libre: procesar nombres y respuestas
+                    this.processNameAndResponse(text);
+                }
+                console.log(`Texto procesado: ${text}`);
+            }
+
+            processNameAndResponse(text) {
+                // Buscar nombres de estudiantes en el texto
+                let foundStudent = null;
+
+                // Buscar nombre del estudiante
+                this.students.forEach(student => {
+                    const studentWords = student.name.toLowerCase().split(' ');
+                    const textWords = text.split(' ');
+
+                    // Asegurar que todos los componentes del nombre coincidan
+                    const nameFound = studentWords.every(word =>
+                        textWords.some(spokenWord =>
+                            this.similarity(word, spokenWord) > 0.85 || // Stricter similarity threshold
+                            spokenWord.includes(word) ||
+                            word.includes(spokenWord)
+                        )
+                    );
+
+                    if (nameFound && !foundStudent) {
+                        foundStudent = student;
+                    }
+                });
+
+                if (foundStudent) {
+                    // Mostrar el estudiante detectado y esperar respuesta
+                    this.setCurrentStudent(foundStudent);
+                    this.updateStatus(`🎤 Llamando a ${foundStudent.name}. Diga "presente", "ausente" o "recuperado"`, 'listening');
+                    this.waitingForResponse = true;
+                } else if (this.waitingForResponse) {
+                    // Procesar respuesta "presente", "ausente" o "recuperado"
+                    if (text.includes('presente') || text.includes('aquí') || text.includes('sí') || text.includes('está')) {
+                        console.log(`Marcando a ${this.currentStudent.name} como presente`);
+                        this.markCurrentStudent('present');
+                    } else if (text.includes('ausente') || text.includes('no') || text.includes('falta') || text.includes('no está')) {
+                        console.log(`Marcando a ${this.currentStudent.name} como ausente`);
+                        this.markCurrentStudent('absent');
+                    } else if (text.includes('recuperado') || text.includes('recuperar')) {
+                        console.log(`Marcando a ${this.currentStudent.name} como recuperado`);
+                        this.markCurrentStudent('recovered');
+                    } else {
+                        console.log('Respuesta no reconocida');
+                        this.showNotification('⚠️ Respuesta no reconocida. Diga "presente", "ausente" o "recuperado".');
+                    }
+                } else {
+                    this.showNotification('⚠️ No se encontró el nombre del estudiante. Diga el nombre completo.');
+                }
+            }
+
+            markStudentAttendance(student, state) {
+                student.present = state === 'present';
+                student.recovered = state === 'recovered';
+                student.checked = true;
+                student.timestamp = new Date();
+                this.updateStudentDisplay(student);
+                this.updateSummary();
+
+                const statusMap = { present: 'Presente', absent: 'Ausente', recovered: 'Recuperado' };
+                const status = statusMap[state] || 'Actualizado';
+                this.showNotification(`${state === 'present' ? '✅' : state === 'recovered' ? '🔄' : '❌'} ${student.name} marcado como ${status}`);
+                console.log(`Estado actualizado para ${student.name}: ${status}`);
+            }
+
+            similarity(s1, s2) {
+                const longer = s1.length > s2.length ? s1 : s2;
+                const shorter = s1.length > s2.length ? s2 : s1;
+                const editDistance = this.levenshteinDistance(longer, shorter);
+                return (longer.length - editDistance) / longer.length;
+            }
+
+            levenshteinDistance(str1, str2) {
+                const matrix = [];
+                for (let i = 0; i <= str2.length; i++) {
+                    matrix[i] = [i];
+                }
+                for (let j = 0; j <= str1.length; j++) {
+                    matrix[0][j] = j;
+                }
+                for (let i = 1; i <= str2.length; i++) {
+                    for (let j = 1; j <= str1.length; j++) {
+                        if (str2.charAt(i - 1) === str1.charAt(j - 1)) {
+                            matrix[i][j] = matrix[i - 1][j - 1];
+                        } else {
+                            matrix[i][j] = Math.min(
+                                matrix[i - 1][j - 1] + 1,
+                                matrix[i][j - 1] + 1,
+                                matrix[i - 1][j] + 1
+                            );
+                        }
+                    }
+                }
+                return matrix[str2.length][str1.length];
+            }
+
+            markStudentPresent(student) {
+                student.present = true;
+                student.checked = true;
+                student.timestamp = new Date();
+                this.updateStudentDisplay(student);
+                this.updateSummary();
+                
+                // Feedback visual y sonoro
+                this.showNotification(`✅ ${student.name} marcado como presente`);
+            }
+
+            setCurrentStudent(student) {
+                this.currentStudent = student;
+                this.currentStudentName.textContent = student.name;
+                this.currentStudentDiv.style.display = 'block';
+                this.waitingForResponse = true;
+                this.updateStatus(`🎤 Llamando a ${student.name}. Diga "presente" o "ausente"`, 'listening');
+            }
+
+            clearCurrentStudent() {
+                this.currentStudent = null;
+                this.currentStudentDiv.style.display = 'none';
+                this.waitingForResponse = false;
+                
+                if (this.listMode === 'sequential') {
+                    this.updateStatus('🎤 Continuando con la lista...', 'listening');
+                } else {
+                    this.updateStatus('🎤 Escuchando nombres de estudiantes...', 'listening');
+                }
+            }
+
+            markCurrentStudent(state) {
+                if (!this.currentStudent) {
+                    console.error('No hay estudiante actual para marcar');
+                    return;
+                }
+
+                console.log(`Actualizando estado de ${this.currentStudent.name} a ${state}`);
+                this.markStudentAttendance(this.currentStudent, state);
+                this.waitingForResponse = false;
+                this.nextStudent();
+            }
+
+            skipCurrentStudent() {
+                if (this.currentStudent) {
+                    this.showNotification(`⏭️ ${this.currentStudent.name} saltado`);
+                    if (this.listMode === 'sequential') {
+                        setTimeout(() => this.nextStudent(), 500);
+                    } else {
+                        this.clearCurrentStudent();
+                    }
+                }
+            }
+
+
+            nextStudent() {
+        if (this.listMode === 'sequential') {
+            // Buscar el siguiente estudiante no llamado
+            let nextIndex = this.currentStudentIndex + 1;
+            
+            while (nextIndex < this.students.length && this.students[nextIndex].checked) {
+                nextIndex++;
+            }
+            
+            if (nextIndex < this.students.length) {
+                this.currentStudentIndex = nextIndex;
+                this.setCurrentStudent(this.students[this.currentStudentIndex]);
+            } else {
+                // Lista terminada, preguntar por ausentes
+                this.askForAbsentReview();
+            }
+        } else {
+            this.clearCurrentStudent();
+        }
+    }
+
+            askForAbsentReview() {
+                const absentStudents = this.students.filter(s => s.present === false);
+                
+                if (absentStudents.length > 0) {
+                    this.updateStatus(`📋 Lista completada. ${absentStudents.length} ausentes. ¿Revisar ausentes? Diga el nombre de quien quiera revisar.`, 'listening');
+                    this.clearCurrentStudent();
+                } else {
+                    this.updateStatus('🎉 Lista completada. Todos los estudiantes han sido llamados.', 'stopped');
+                    this.stopListening();
+                }
+            }
+
+            showNotification(message) {
+                const notification = document.createElement('div');
+                notification.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    background: #4caf50;
+                    color: white;
+                    padding: 15px 20px;
+                    border-radius: 5px;
+                    z-index: 1000;
+                    font-weight: 600;
+                    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+                `;
+                notification.textContent = message;
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.remove();
+                }, 3000);
+            }
+
+            startListening() {
+                if (!this.teacherSelect.value) {
+                    alert('Por favor, seleccione una profesora primero');
+                    return;
+                }
+
+                // Si no hay estudiantes cargados aún, cargar demo
+                if (this.students.length === 0) {
+                    this.loadDemoStudents();
+                    this.renderStudents();
+                    this.updateSummary();
+                }
+
+                this.currentTeacher = this.teacherSelect.value;
+                this.listMode = this.sequentialMode.checked ? 'sequential' : 'free';
+                this.isListening = true;
+                
+                try {
+                    this.recognition.start();
+                    this.startBtn.disabled = true;
+                    this.stopBtn.disabled = false;
+                    
+                    if (this.listMode === 'sequential') {
+                        // Comenzar con el primer estudiante no llamado
+                        this.currentStudentIndex = 0;
+                        while (this.currentStudentIndex < this.students.length && this.students[this.currentStudentIndex].checked) {
+                            this.currentStudentIndex++;
+                        }
+                        
+                        if (this.currentStudentIndex < this.students.length) {
+                            this.setCurrentStudent(this.students[this.currentStudentIndex]);
+                        } else {
+                            this.askForAbsentReview();
+                        }
+                    } else {
+                        this.updateStatus('🎤 Modo libre activo. Diga el nombre del estudiante y "presente" o "ausente"', 'listening');
+                    }
+                } catch (error) {
+                    console.error('Error al iniciar reconocimiento:', error);
+                    this.handleVoiceError('start-failed');
+                    this.showManualMode();
+                }
+            }
+
+            loadDemoStudents() {
+                const demo = [
+                    'Alejandro García','Beatriz López','Carlos Martín','Diana González','Eduardo Rodríguez',
+                    'Francisca Hernández','Gabriel Pérez','Helena Sánchez','Ignacio Ramírez','Julia Cruz',
+                    'Kiara Morales','Luis Ortega','María Fernández','Nicolás Ruiz','Olivia Castro',
+                    'Pablo Núñez','Quina Vidal','Raúl Soto','Sara Reyes','Tomás Cabrera'
+                ];
+                this.students = demo.map((name, idx) => ({
+                    id: idx + 1,
+                    name,
+                    present: null,
+                    recovered: false,
+                    checked: false,
+                    timestamp: null
+                }));
+            }
+
+            stopListening() {
+                this.isListening = false;
+                if (this.recognition) {
+                    try { this.recognition.stop(); } catch (e) { console.warn('stop error', e); }
+                }
+                
+                this.startBtn.disabled = false;
+                this.stopBtn.disabled = true;
+                this.clearCurrentStudent();
+                this.updateStatus('⏹️ Reconocimiento detenido. Presione "Iniciar Lista" para continuar', 'stopped');
+            }
+
+            resetAttendance() {
+                if (confirm('¿Está seguro de que desea reiniciar la asistencia? Se perderán todos los datos.')) {
+                    this.students.forEach(student => {
+                        student.present = null;
+                        student.timestamp = null;
+                        student.checked = false;
+                    });
+                    this.currentStudentIndex = 0;
+                    this.clearCurrentStudent();
+                    this.renderStudents();
+                    this.updateSummary();
+                    this.updateStatus('Asistencia reiniciada. Seleccione una profesora, modo y presione "Iniciar Lista"', 'stopped');
+                }
+            }
+
+            updateStatus(message, type) {
+                this.status.textContent = message;
+                this.status.className = `status ${type}`;
+            }
+
+            updateStudentDisplay(student) {
+                const studentCard = document.getElementById(`student-${student.id}`);
+                if (studentCard) {
+                    let className = 'student-card';
+                    let statusClass = 'neutral';
+                    let statusText = 'No llamado';
+                    
+                    if (student.present === true) {
+                        className += ' present';
+                        statusClass = 'present';
+                        statusText = `Presente (${student.timestamp.toLocaleTimeString()})`;
+                    } else if (student.recovered === true) {
+                        className += ' recovered';
+                        statusClass = 'recovered';
+                        statusText = `Recuperado (${student.timestamp.toLocaleTimeString()})`;
+                    } else if (student.present === false) {
+                        className += ' absent';
+                        statusClass = 'absent';
+                        statusText = `Ausente (${student.timestamp.toLocaleTimeString()})`;
+                    }
+                    
+                    studentCard.className = className;
+                    const statusIndicator = studentCard.querySelector('.status-indicator');
+                    statusIndicator.className = `status-indicator ${statusClass}`;
+                    
+                    const statusTextEl = studentCard.querySelector('.status-text');
+                    statusTextEl.textContent = statusText;
+
+                    // Agregar botón para revisar si está ausente
+                    if (student.present === false && !studentCard.querySelector('.review-btn')) {
+                        const reviewBtn = document.createElement('button');
+                        reviewBtn.className = 'btn btn-secondary';
+                        reviewBtn.style.cssText = 'margin-top: 8px; padding: 5px 10px; font-size: 12px;';
+                        reviewBtn.textContent = '🔄 Revisar';
+                        reviewBtn.onclick = () => this.reviewStudent(student);
+                        studentCard.appendChild(reviewBtn);
+                    }
+                }
+            }
+
+            reviewStudent(student) {
+                if (confirm(`¿Revisar asistencia de ${student.name}?`)) {
+                    this.setCurrentStudent(student);
+                    if (!this.isListening) {
+                        this.startListening();
+                    }
+                }
+            }
+
+            renderStudents() {
+                this.attendanceGrid.innerHTML = '';
+                this.students.forEach(student => {
+                    const studentCard = document.createElement('div');
+                    studentCard.id = `student-${student.id}`;
+                    
+                    let className = 'student-card';
+                    let statusClass = 'neutral';
+                    let statusText = 'No llamado';
+                    
+                    if (student.present === true) {
+                        className += ' present';
+                        statusClass = 'present';
+                        statusText = `Presente (${student.timestamp?.toLocaleTimeString() || ''})`;
+                    } else if (student.recovered === true) {
+                        className += ' recovered';
+                        statusClass = 'recovered';
+                        statusText = `Recuperado (${student.timestamp?.toLocaleTimeString() || ''})`;
+                    } else if (student.present === false) {
+                        className += ' absent';
+                        statusClass = 'absent';
+                        statusText = `Ausente (${student.timestamp?.toLocaleTimeString() || ''})`;
+                    }
+                    
+                    studentCard.className = className;
+                    
+                    studentCard.innerHTML = `
+                        <div class="student-name">${student.name}</div>
+                        <div class="student-status">
+                            <div class="status-indicator ${statusClass}"></div>
+                            <span class="status-text">${statusText}</span>
+                        </div>
+                    `;
+                    
+                    // Agregar botón de revisar para ausentes
+                    if (student.present === false) {
+                        const reviewBtn = document.createElement('button');
+                        reviewBtn.className = 'btn btn-secondary';
+                        reviewBtn.style.cssText = 'margin-top: 8px; padding: 5px 10px; font-size: 12px;';
+                        reviewBtn.textContent = '🔄 Revisar';
+                        reviewBtn.onclick = () => this.reviewStudent(student);
+                        studentCard.appendChild(reviewBtn);
+                    }
+                    
+                    this.attendanceGrid.appendChild(studentCard);
+                });
+            }
+
+            updateSummary() {
+                const present = this.students.filter(s => s.present === true).length;
+                const recovered = this.students.filter(s => s.recovered === true).length;
+                const absent = this.students.filter(s => s.present === false).length;
+                const notCalled = this.students.filter(s => s.present === null && !s.recovered).length;
+                const rate = Math.round((present / (present + absent || 1)) * 100);
+
+                this.presentCount.textContent = present;
+                this.absentCount.textContent = `${absent} (${notCalled} sin llamar)`;
+                this.attendanceRate.textContent = `${rate}%`;
+            }
+
+            exportAttendance() {
+                const date = new Date().toLocaleDateString('es-ES');
+                const teacher = this.currentTeacher || 'No especificada';
+
+                // Crear datos para el archivo Excel
+                const data = [
+                    ['Nombre', 'Estado', 'Hora', 'Fecha']
+                ];
+                this.students.forEach(student => {
+                    const status = student.present ? 'Presente' : student.recovered ? 'Recuperado' : 'Ausente';
+                    const time = student.timestamp ? student.timestamp.toLocaleTimeString() : '';
+                    data.push([student.name, status, time, date]);
+                });
+
+                // Crear hoja de cálculo
+                const worksheet = XLSX.utils.aoa_to_sheet(data);
+                const workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, worksheet, 'Asistencia');
+
+                // Generar archivo Excel
+                const fileName = `asistencia_${teacher}_${date}.xlsx`;
+                XLSX.writeFile(workbook, fileName);
+            }
+
+            async loadStudentsFromFile(file) {
+                if (!file) return;
+
+                try {
+                    const data = await file.arrayBuffer();
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheetName = workbook.SheetNames[0];
+                    const sheet = workbook.Sheets[sheetName];
+                    const rows = XLSX.utils.sheet_to_json(sheet);
+
+                    this.students = rows.map(row => ({
+                        id: row.id,
+                        class: row.class,
+                        name: row.name,
+                        present: row.present === 'null' ? null : row.present,
+                        timestamp: row.timestamp === 'null' ? null : new Date(row.timestamp),
+                        checked: row.checked === 'false' ? false : true
+                    }));
+
+                    this.renderStudents();
+                    this.updateSummary();
+                    this.updateStatus('✅ Estudiantes cargados correctamente', 'stopped');
+                } catch (error) {
+                    console.error('Error al cargar el archivo:', error);
+                    this.updateStatus('❌ Error al cargar el archivo. Verifique el formato.', 'stopped');
+                }
+            }
+        }
+
+        // Inicializar el sistema cuando se carga la página
+        window.addEventListener('DOMContentLoaded', () => {
+            new AttendanceSystem();
+        });
+    </script>
+</body>
+</html>
